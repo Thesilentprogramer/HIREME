@@ -36,10 +36,15 @@ This is not a workflow problem. It is a signal problem. There is too much noise,
 - Remind for follow-ups at the right time without manual scheduling
 
 ### Non-goals
-- Auto-applying to jobs (human must click apply)
+- Silent headless auto-submit (human opens apply URL and confirms)
 - ATS bypass or automation that violates platform ToS aggressively
 - Multi-user / SaaS product — this is a single-user local tool
 - Mobile app
+
+### In scope (resume-first pivot)
+- Resume upload + parse → profile-driven job matching
+- Per-job LaTeX resume tailoring (compile to PDF when TeX available)
+- Assisted apply: open URL, download tailored PDF, mark applied
 
 ---
 
@@ -360,8 +365,8 @@ All config lives in a local `.env` and in-app settings panel. No cloud sync.
 ## 9. What this is not
 
 - Not a product. Not SaaS. Not for other users.
-- Not an auto-apply bot. Human reviews every application.
-- Not a resume builder. Assumes you already have a good resume.
+- Not an auto-apply bot. Human reviews every application (assisted apply only).
+- Not a generic resume builder UI — uploads existing resume, tailors per job via LaTeX.
 - Not cloud-dependent. All data stays local.
 
 ---

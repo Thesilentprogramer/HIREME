@@ -4,6 +4,34 @@
 
 ---
 
+## Phase roadmap (P0–P5)
+
+| Phase | Status | Deliverable |
+|-------|--------|-------------|
+| **P0** | Done | Exa/Jina fetch layer; `apply_url` on leads; web-board scrapes work |
+| **P1** | Done | Resume upload/parse; resume-first onboarding |
+| **P2** | Done | `POST /api/agents/match` profile-driven discovery |
+| **P3** | Done | LaTeX tailor API + PDF download |
+| **P4** | Done | Assisted apply actions in lead detail |
+| **P5** | Done | Home / Pipeline / Setup shell + visual refresh |
+| **P6a** | Done | Notion DESIGN.md + workspace sidebar shell |
+| **P6b** | Done | Semantic match scoring (vector index + NVIDIA embeddings) |
+| **P7** | Done | Gmail OAuth, poll, classify, draft emails |
+| **P8** | Done | Outreach triple drafts (LinkedIn DM / cold email / recruiter note) ([ADR-0015](docs/adr/0015-triple-draft-outreach.md)) |
+| **P9** | Done | Drafter-reviewer tailor + approval gate ([ADR-0010](docs/adr/0010-drafter-reviewer-tailor.md)) |
+| **P10** | Done | Scheduled match cron + JobAssist-style LeadCard logos ([ADR-0011](docs/adr/0011-scheduled-match-cron.md)) |
+| **P11** | Done | Setup app settings + native LinkedIn/X/Reddit scrape ([ADR-0012](docs/adr/0012-app-settings-native-scrape.md)) |
+| **P12a** | Done | HireME branding, logo, scroll landing, sidebar nav ([ADR-0014](docs/adr/0014-hireme-branding-landing.md)) |
+| **P12b** | Planned | jobspy boards (Glassdoor, ZipRecruiter, Google Jobs) |
+| **Signals** | Done | Tal-style hiring feed; 48h freshness + OpenCLI rate-limit pause ([ADR-0018](docs/adr/0018-signals-feed.md)) |
+| **Gmail rules** | Done | PRD taxonomy stage rules + review queue ([ADR-0016](docs/adr/0016-gmail-stage-rules.md)) |
+| **Greenhouse** | Done | Careers board watchlists ([ADR-0017](docs/adr/0017-greenhouse-watchlists.md)) |
+| **Later** | Planned | LanceDB native tables, outreach swarm, ATS pdftotext loop |
+
+See [ADR-0008](docs/adr/0008-resume-first-exa-fetch.md) and [ADR-0009](docs/adr/0009-gmail-oauth-direct.md).
+
+---
+
 ## Prerequisites
 
 | Tool | Version | Purpose |
@@ -378,6 +406,7 @@ class YourPlatformAdapter(BaseAdapter):
 - LinkedIn scraping requires a logged-in session cookie (via Agent-Reach's `linkedin-mcp`). Without it, only public job listings via Jina Reader are accessible.
 - Naukri rate-limits aggressively — use Exa search as the primary entry point, Jina Reader for full JD fetch.
 - Instagram job signals are low quality and mostly noise. Disabled by default.
+- **Signals:** OpenCLI searches LinkedIn/X/Reddit sequentially; rate-limits pause a platform for 15 minutes (`signals_state.json`). Feed keeps posts ≤48h old; undated hits capped at 5/platform per refresh. **X and LinkedIn** prefer home timeline (Chrome session via `whoami`) with a hiring-keyword gate; search/jobs backfill only if fewer than 8 timeline hits survive.
 - Gmail MCP polling is not a true push notification — there is up to 15 minutes of lag between email arrival and status update.
 - LanceDB fit scoring requires embeddings to be generated on first profile setup (~1 minute for a full resume).
 

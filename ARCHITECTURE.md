@@ -93,14 +93,15 @@ Trigger (cron / manual)
 ┌───────────────────┐
 │   Source Router   │  ← reads SOURCE_PLATFORMS from config
 │                   │
-│ LinkedIn          │──► linkedin-mcp via Agent-Reach
-│ Wellfound         │──► Exa search → Jina Reader fetch
-│ Naukri            │──► Exa search → Jina Reader fetch
-│ Indeed            │──► Jina Reader
-│ Reddit            │──► OpenCLI (logged-in session)
-│ Twitter/X         │──► twitter-cli via Agent-Reach
-│ Instagram         │──► OpenCLI (optional, low signal)
-│ Careers pages     │──► Jina Reader (configured URL list)
+│ LinkedIn          │──► Agent-Reach native (linkedin-mcp / Jina)
+│ X (Twitter)       │──► Agent-Reach native (twitter-cli)
+│ Reddit            │──► Agent-Reach native (OpenCLI / rdt-cli)
+│ Wellfound         │──► Agent-Reach web/Exa (wellfound.com, angel.co)
+│ Workatastartup    │──► Agent-Reach web (workatstartup.com)
+│ Indeed            │──► Agent-Reach web (indeed.com)
+│ Instahyre         │──► Agent-Reach web (instahyre.com)
+│ Job24x            │──► Agent-Reach web (job24x.com)
+│ Jobfound          │──► Agent-Reach web (jobfound.com)
 └────────┬──────────┘
          │ raw results (unstructured per platform)
          ▼

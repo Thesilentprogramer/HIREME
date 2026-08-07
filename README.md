@@ -35,9 +35,14 @@ Sidecar binds to `http://127.0.0.1:8472`.
 - [Domain glossary](CONTEXT.md)
 - [ADRs](docs/adr/)
 
-## v0.1 scope
+## v0.2 scope
 
-- Wellfound scraper adapter
-- LeadIntake (normalise → dedup → QualityGate → summarise → SQLite)
-- Local / noop summariser behind `SummariserPort`
-- Lead list UI + Scrape now
+- Agent-Reach sole scrape path (config-mapped platforms)
+- Onboarding wizard (install → doctor → skippable auth)
+- Kanban + detail panel with lazy enrichment (NVIDIA LlmPort)
+- Local / noop JD summariser
+
+```bash
+npm run sidecar
+npm run dev
+```
