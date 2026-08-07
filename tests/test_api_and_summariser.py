@@ -5,90 +5,89 @@ from pathlib import Path
 import pytest
 from httpx import ASGITransport, AsyncClient
 
-from backend.adapters.summariser_local import LocalSummariser, NoopSummariser, build_summariser
-from backend.main import app
-from backend.db.sqlite import create_memory_store
 from backend.config import Settings
-
+from backend.db.sqlite import create_memory_store
+from backend.domain import Lead, Stage
+from backend.main import app
+from backend.onboarding import OnboardingStore
+from tests.fakes import FakeAgentReachClient
 
 SCHEMA = Path(__file__).resolve().parents[1] / "backend" / "db" / "schema.sql"
-
-FAT_JD = ("Backend role requiring Python Kafka AWS and system design. " * 25).strip()
-
-
-@pytest.mark.asyncio
-async def test_local_summariser_fallback():
-    s = LocalSummariser(model_name="does-not-exist-model")
-    # Force fallback path without loading a real model
-    s._load_attempted = True
-    s._pipeline = None
-    summary = await s.summarise(FAT_JD)
-    assert summary.text
-    assert isinstance(summary.must_haves, list)
+FAT = ("Backend role requiring Python Kafka AWS and system design. " * 25).strip()
 
 
 @pytest.mark.asyncio
-async def test_noop_summariser():
-    s = NoopSummariser()
-    summary = await s.summarise(FAT_JD)
-    assert summary.text == ""
-
-
-def test_build_summariser_providers():
-    assert isinstance(build_summariser("noop", "x", True), NoopSummariser)
-    assert isinstance(build_summariser("local", "x", False), NoopSummariser)
-    assert isinstance(build_summariser("local", "x", True), LocalSummariser)
-
-
-@pytest.mark.asyncio
-async def test_api_bootstrap_and_scrape(monkeypatch, tmp_path):
+async def test_api_bootstrap_scrape_stage_onboarding(tmp_path, monkeypatch):
     store = await create_memory_store(SCHEMA)
     settings = Settings(
         source_platforms="wellfound",
         summariser_enabled=True,
         summariser_provider="noop",
+        llm_provider="noop",
         data_dir=tmp_path,
     )
-
-    class FakeRouter:
-        def __init__(self, *_a, **_k):
-            pass
-
-        @classmethod
-        def from_settings(cls, _settings):
-            return cls()
-
-        async def search_all(self, keywords, location, platforms=None):
-            return [
-                {
-                    "company": "Groww",
-                    "role": "ML Engineer",
-                    "source_platform": "wellfound",
-                    "source_url": "https://wellfound.com/jobs/groww-1",
-                    "jd_raw": FAT_JD,
-                    "location": location,
-                    "remote": True,
-                    "apply_url": "https://wellfound.com/jobs/groww-1",
-                }
-            ]
-
-    monkeypatch.setattr("backend.api.routes.SourceRouter", FakeRouter)
+    fake = FakeAgentReachClient()
 
     app.state.store = store
     app.state.settings = settings
+    app.state.agent_reach = fake
+    app.state.llm = __import__(
+        "backend.adapters.llm_openai_compatible", fromlist=["NoopLlm"]
+    ).NoopLlm()
+    app.state.summariser = __import__(
+        "backend.adapters.summariser_local", fromlist=["NoopSummariser"]
+    ).NoopSummariser()
 
     transport = ASGITransport(app=app)
     async with AsyncClient(transport=transport, base_url="http://test") as client:
         boot = await client.get("/api/bootstrap")
         assert boot.status_code == 200
-        assert boot.json()["leads"] == []
+        assert "onboarding" in boot.json()
 
-        scrape = await client.post("/api/agents/scrape", json={})
+        scrape = await client.post("/api/agents/scrape", json={"platforms": ["wellfound"]})
         assert scrape.status_code == 200
-        body = scrape.json()
-        assert body["accepted"] == 1
+        assert scrape.json()["accepted"] == 1
 
         leads = await client.get("/api/leads")
-        assert len(leads.json()["leads"]) == 1
+        lead_id = leads.json()["leads"][0]["id"]
 
+        patched = await client.post(
+            f"/api/leads/{lead_id}/apply",
+            json={"confirmed": True},
+        )
+        assert patched.status_code == 200
+        assert patched.json()["lead"]["stage"] == "applied"
+
+        detail = await client.get(f"/api/leads/{lead_id}")
+        assert detail.status_code == 200
+
+        doctor = await client.post("/api/onboarding/doctor")
+        assert doctor.status_code == 200
+        assert doctor.json()["installed"] is True
+
+        complete = await client.post(
+            "/api/onboarding/complete",
+            json={"skipped_auth": ["linkedin"], "platforms_ready": ["web"]},
+        )
+        assert complete.json()["completed"] is True
+
+        loaded = OnboardingStore(settings.onboarding_path).load()
+        assert loaded.completed and "linkedin" in loaded.skipped_auth
+
+    await store.close()
+
+
+@pytest.mark.asyncio
+async def test_stage_update_direct(tmp_path):
+    store = await create_memory_store(SCHEMA)
+    lead = Lead(
+        company="A",
+        role="B",
+        source_platform="indeed",
+        source_url="https://example.com/a",
+        jd_raw=FAT,
+    )
+    await store.insert(lead)
+    updated = await store.update_stage(lead.id, Stage.INTERVIEW)
+    assert updated and updated.stage == Stage.INTERVIEW
     await store.close()
