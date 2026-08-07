@@ -4,6 +4,7 @@ CREATE TABLE IF NOT EXISTS leads (
   role TEXT NOT NULL,
   source_platform TEXT,
   source_url TEXT UNIQUE,
+  apply_url TEXT,
   jd_raw TEXT,
   jd_summary TEXT,
   deadline DATE,
@@ -13,7 +14,14 @@ CREATE TABLE IF NOT EXISTS leads (
   stage TEXT DEFAULT 'saved',
   fit_score REAL,
   quality_score REAL,
+  match_score REAL,
   hiring_manager_id TEXT,
+  tailored_resume_tex TEXT,
+  tailored_resume_pdf TEXT,
+  cover_note TEXT,
+  tailor_draft_json TEXT,
+  applied_at TIMESTAMP,
+  application_receipt_json TEXT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   last_updated TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
@@ -64,9 +72,30 @@ CREATE TABLE IF NOT EXISTS email_matches (
   id TEXT PRIMARY KEY,
   lead_id TEXT REFERENCES leads(id),
   gmail_thread_id TEXT,
+  gmail_message_id TEXT,
   classification TEXT,
   stage_updated_to TEXT,
+  subject TEXT,
+  snippet TEXT,
+  confidence REAL,
+  requires_review BOOLEAN DEFAULT 0,
   matched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS feed_posts (
+  id TEXT PRIMARY KEY,
+  source_platform TEXT NOT NULL,
+  source_url TEXT NOT NULL UNIQUE,
+  author TEXT,
+  title TEXT,
+  snippet TEXT,
+  company_guess TEXT,
+  role_guess TEXT,
+  posted_at TIMESTAMP,
+  fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  dismissed BOOLEAN DEFAULT 0,
+  lead_id TEXT REFERENCES leads(id),
+  raw_json TEXT
 );
 
 CREATE TABLE IF NOT EXISTS agent_runs (
@@ -84,4 +113,5 @@ CREATE INDEX IF NOT EXISTS idx_leads_stage ON leads(stage);
 CREATE INDEX IF NOT EXISTS idx_leads_company ON leads(company);
 CREATE INDEX IF NOT EXISTS idx_leads_source_url ON leads(source_url);
 CREATE INDEX IF NOT EXISTS idx_email_matches_lead ON email_matches(lead_id);
+CREATE INDEX IF NOT EXISTS idx_feed_posts_fetched ON feed_posts(fetched_at DESC);
 CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(due_at) WHERE dismissed = 0;

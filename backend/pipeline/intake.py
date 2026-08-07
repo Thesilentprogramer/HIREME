@@ -52,6 +52,7 @@ async def intake(
             role=nl.role,
             source_platform=nl.source_platform,
             source_url=nl.source_url,
+            apply_url=nl.apply_url,
             jd_raw=nl.jd_raw,
             jd_summary=jd_summary,
             salary_range=nl.salary_raw,
@@ -59,6 +60,7 @@ async def intake(
             remote=nl.remote,
             stage=Stage.SAVED,
             fit_score=fit_score,
+            match_score=raw.get("match_score"),
         )
         await store.insert(lead)
         accepted.append(lead)

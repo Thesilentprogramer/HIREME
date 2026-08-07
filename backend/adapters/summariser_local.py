@@ -81,12 +81,23 @@ class NoopSummariser:
         return JDSummary(text="", what_they_want=[], must_haves=[], red_flags=[])
 
 
-def build_summariser(provider: str, model: str, enabled: bool) -> LocalSummariser | NoopSummariser:
+def build_summariser(
+    provider: str,
+    model: str,
+    enabled: bool,
+    *,
+    base_url: str = "http://127.0.0.1:11434/v1",
+) -> LocalSummariser | NoopSummariser:
+    """Backward-compatible factory — prefer backend.adapters.summariser_ollama.build_summariser."""
     if not enabled or provider == "noop":
         return NoopSummariser()
+    if provider == "ollama":
+        # Lazy import to avoid circular dependency for callers of local factory
+        from backend.adapters.summariser_ollama import OllamaSummariser
+
+        return OllamaSummariser(base_url=base_url, model=model or "smollm:1.7b")  # type: ignore[return-value]
     if provider == "local":
         return LocalSummariser(model_name=model)
-    # claude reserved for later agents — fall back to local for now
     return LocalSummariser(model_name=model)
 
 

@@ -21,7 +21,7 @@ class QualityGate:
         *,
         max_age_days: int = 30,
         max_seniority_years: int = 8,
-        min_jd_words: int = 80,
+        min_jd_words: int = 20,
         blocked_companies: set[str] | None = None,
     ) -> None:
         self.max_age_days = max_age_days

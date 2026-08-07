@@ -11,6 +11,10 @@ dependencies = [
     "pydantic>=2.9.0",
     "pydantic-settings>=2.6.0",
     "python-dotenv>=1.0.0",
+    "openai>=1.55.0",
+    "python-multipart>=0.0.9",
+    "pypdf>=5.1.0",
+    "apscheduler>=3.10.0",
 ]
 
 [project.optional-dependencies]
@@ -35,6 +39,7 @@ packages = ["backend"]
 
 [tool.hatch.build.targets.wheel.force-include]
 "backend/db/schema.sql" = "backend/db/schema.sql"
+"backend/resume/templates/base.tex" = "backend/resume/templates/base.tex"
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
